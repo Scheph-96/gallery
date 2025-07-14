@@ -12,6 +12,10 @@ const albumSchema = new mongoose.Schema({
     filesNumber: {
         type: Number,
         default: 0
+    },
+    dateCreated: {
+        type: Date,
+        default: Date.now
     }
 });
 

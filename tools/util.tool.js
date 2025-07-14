@@ -1,0 +1,189 @@
+const formidable = require('formidable');
+const fs = require('fs');
+const path = require('path');
+const mongoose = require('mongoose');
+
+/**
+ * Return key-value representation of an object where 
+ * each value is a list of unique value
+ * {
+    key: [ 'value' ],
+    key: [ 'value' ],
+    key: [ 'value' ],
+   } 
+   ==========>
+   {
+    key: 'value',
+    key: 'value',
+    key: 'value'
+   }
+
+ * @param {Object} object  
+ * @returns the new object { key: value }
+ */
+function formidableFormParser(object) {
+    let keys = Object.keys(object);
+    let values = Object.values(object);
+
+    let parsedObject = {};
+
+    for (let i = 0; i < keys.length; i++) {
+        parsedObject[keys[i]] = values[i][0];
+    }
+
+    return parsedObject;
+}
+
+/**
+ * Process and return the error message returne by
+ * mongoose validateSync
+ * 
+ * @param {Object} validationError 
+ * @returns the error message within the validation error
+ */
+function mongooseValidationErrorMessage(validationError) {
+
+    /**
+     * modelError = ValidationError: description: Description is required
+     *
+     * modelError.errors = {
+     *                   properties: {
+     *                       validator: [Function (anonymous)],
+     *                       message: 'Description is required',
+     *                       type: 'required',
+     *                       path: 'description',
+     *                       value: undefined
+     *                   },
+     *                   kind: 'required',
+     *                   path: 'description',
+     *                   value: undefined,
+     *                   reason: undefined,
+     *                   [Symbol(mongoose:validatorError)]: true
+     *               }
+     *
+     * To get the error message we have to do: modelError.errors['description'].message
+     *
+     * We get the keys: Object.keys(modelError.errors) = ['description']
+     *
+     * And: Object.keys(modelError.errors)[0] = 'description'
+     *
+     * Finally: modelError.errors[`${Object.keys(modelError.errors)[0]}`].message = 'Description is required'
+     *
+     */
+
+    /**
+     * paths will look like ['password', 'username']
+     * we getting the last element because somehow
+     * validateSync return the last errored fields as
+     * first element of the list
+     * if our model looks like:
+     *
+     *
+     *   username: {
+     *       type: String,
+     *       required: true,
+     *   },
+     *   password: {
+     *       type: String,
+     *       required: true,
+     *   },
+     *
+     * the last field will be the last element to be process
+     * and it will end up as first element of the list like
+     * the algorithm push to start and not to end. That's why
+     * the paths in the errors list looks like ['password', 'username']
+     *
+     * so we want the user to check the fields from the first to the
+     * last that's why we get the last elemnt of the list and get it's
+     * message.
+     *
+     */
+    let paths = Object.keys(validationError.errors);
+    let validationMessage = validationError.errors[`${paths[paths.length - 1]}`].message;
+    validationMessage = validationMessage.replace('Path', 'Field');
+    return validationMessage;
+}
+
+/**
+ * Return a file extension based on the filename
+ * @param {String} filename 
+ * @returns 
+ */
+function getFileExtension(filename) {
+    let splittedString = filename.split('.');
+    let extension = splittedString[splittedString.length - 1];
+
+    return extension;
+}
+
+/**
+ * 
+ * @param {String} destionationFolder the subfolder in upload folder
+ * @param {formidable.Files} files formidable file object (this param represent the file sent from the form)
+ * @param {mongoose.Schema.Types.ObjectId} objectId the object id
+ * @return promise
+ */
+async function writeOnDisk(destionationFolder, files, prefix, objectId) {
+    return new Promise((resolve, reject) => {
+        try {
+            let fileExtension = getFileExtension(files[Object.keys(files)[0]][0].originalFilename);
+            let filename = prefix + '_' + objectId + '.' + fileExtension;
+            let filepathPublic = '/public/uploads/' + destionationFolder + '/' + filename;
+            let newFullpath = path.join(path.resolve(__dirname, '..'), filepathPublic);
+
+            let oldPath = files[Object.keys(files)[0]][0].filepath;
+            let rawData = fs.readFileSync(oldPath);
+
+            fs.writeFileSync(newFullpath, rawData);
+            resolve({ filename: filename, filepath: filepathPublic });
+        } catch (error) {
+            reject(error);
+        }
+    });
+}
+
+/**
+ * 
+ * @param {*} album 
+ * @param {*} files 
+ * @returns 
+ */
+async function saveAlbumFiles(album, files) {
+    return new Promise((resolve, reject) => {
+        try {
+            // INSTEAD WVERWRITING FILES WITH THE SAME ADD A NUMBER
+            let allPaths = [], allMetaDatas = [];
+            let filepathPublic, fileContent;
+
+            let fileKeys = Object.keys(files), dir;
+
+            for (const key of fileKeys) {
+                for (const metadata of files[key]) {
+                    dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album);
+                    
+                    if (!fs.existsSync(dir)) {
+                        fs.mkdirSync(dir);
+                    }
+
+                    filepathPublic = path.join(dir, metadata.originalFilename);
+                    fileContent = fs.readFileSync(metadata.filepath);
+                    fs.writeFileSync(filepathPublic, fileContent);
+
+                    allPaths.push(filepathPublic);
+                    allMetaDatas.push(metadata);
+                }
+            }
+
+            resolve({ filespath: allPaths, metadatas: allMetaDatas });
+        } catch (error) {
+            reject(error);
+        }
+    });
+}
+
+module.exports = {
+    formidableFormParser: formidableFormParser,
+    mongooseValidationErrorMessage: mongooseValidationErrorMessage,
+    writeOnDisk: writeOnDisk,
+    saveAlbumFiles: saveAlbumFiles
+}
