@@ -9,7 +9,7 @@ const albumSchema = new mongoose.Schema({
         type: String,
         default: ""
     },
-    filesNumber: {
+    numberOfFiles: {
         type: Number,
         default: 0
     },

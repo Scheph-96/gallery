@@ -153,6 +153,8 @@ async function saveAlbumFiles(album, files) {
         try {
             // INSTEAD WVERWRITING FILES WITH THE SAME ADD A NUMBER
             let allPaths = [], allMetaDatas = [];
+            let fileData = {filepath: "", metadata: {}};
+            let filesData = []
             let filepathPublic, fileContent;
 
             let fileKeys = Object.keys(files), dir;
@@ -160,30 +162,69 @@ async function saveAlbumFiles(album, files) {
             for (const key of fileKeys) {
                 for (const metadata of files[key]) {
                     dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album);
-                    
+
                     if (!fs.existsSync(dir)) {
                         fs.mkdirSync(dir);
                     }
 
-                    filepathPublic = path.join(dir, metadata.originalFilename);
+                    originalFilename = getUniqueFilename(dir, metadata.originalFilename);
+
+                    filepathPublic = path.join(dir, originalFilename);
                     fileContent = fs.readFileSync(metadata.filepath);
                     fs.writeFileSync(filepathPublic, fileContent);
 
-                    allPaths.push(filepathPublic);
-                    allMetaDatas.push(metadata);
+                    fileData.filepath = filepathPublic;
+                    fileData.metadata = metadata;
+                    // allPaths.push();
+                    filesData.push(Object.assign({},fileData));
                 }
             }
 
-            resolve({ filespath: allPaths, metadatas: allMetaDatas });
+            resolve(filesData);
         } catch (error) {
             reject(error);
         }
     });
 }
 
+/**
+ * Finds a unique filename in the target directory by adding a number suffix if needed.
+ * @param {string} dir - The directory to check.
+ * @param {string} originalName - The original filename (e.g. "image.png").
+ * @returns {string} - A unique filename (e.g. "image.png", "image-1.png", etc.).
+ */
+function getUniqueFilename(dir, originalFilename) {
+    const ext = path.extname(originalFilename);
+    const base = path.basename(originalFilename, ext);
+    let filename = originalFilename;
+    let counter = 1;
+
+    while (fs.existsSync(path.join(dir, filename))) {
+        filename = `${base}-${counter}${ext}`;
+        console.log("THE FILENAME: ", filename);
+        
+        counter++;        
+    }
+
+    return filename;
+}
+
+function formatBytes(bytes, decimals = 2) {
+    if (!+bytes) return '0 Bytes'
+
+    const k = 1024
+    const dm = decimals < 0 ? 0 : decimals
+    const sizes = ['Bytes', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB', 'EiB', 'ZiB', 'YiB']
+
+    const i = Math.floor(Math.log(bytes) / Math.log(k))
+
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`
+}
+
 module.exports = {
     formidableFormParser: formidableFormParser,
     mongooseValidationErrorMessage: mongooseValidationErrorMessage,
     writeOnDisk: writeOnDisk,
-    saveAlbumFiles: saveAlbumFiles
+    saveAlbumFiles: saveAlbumFiles,
+    formatBytes: formatBytes,
 }

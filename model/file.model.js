@@ -16,4 +16,4 @@ const fileSchema = new mongoose.Schema({
 });
 
 
-module.exports = mongoose.model('File', fileSchema, 'file');
+module.exports = mongoose.model('AlbumFile', fileSchema, 'file');
