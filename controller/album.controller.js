@@ -1,5 +1,4 @@
 const formidable = require('formidable');
-const fs = require('fs');
 const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes } = require('../tools/util.tool');
 const Album = require('../model/album.model');
 const { Metadata } = require('../model/metadata.model');
@@ -19,12 +18,6 @@ const createAlbum = (req, res, next) => {
         }
 
         let foundAlbum = await Album.findOne({ label: album.label });
-
-        console.log("THE NEW ALBUM: ", album);
-        console.log("THE FOUND ALBUM: ", foundAlbum);
-        
-        
-
         if (foundAlbum) {
             return res.status(409).json({ success: true, message: `An Album with the name '${album.label}' already exist` });
         }
@@ -66,14 +59,70 @@ const createAlbum = (req, res, next) => {
     });
 }
 
-const readAlbum = (req, res, next) => { }
+const readAllAlbum = (req, res, next) => {
+    Album.find()
+        .then((albums) => {
+            if (albums?.length) {
+                return res.status(200).json({ success: true, data: albums });
+            }
 
-const updateAlbum = (req, res, next) => { }
+            return res.status(404).json({ success: false, message: "no album found" });
+        })
+        .catch(next);
+}
 
-const deleteAlbum = (req, res, next) => { }
+const readAlbum = (req, res, next) => {
+    Album.findById(req.params.id)
+        .then((album) => {
+            if (album) {
+                return res.status(200).json({ success: true, data: album });
+            }
+
+            return res.status(404).json({ success: false, message: "no album found" });
+        }).catch(next);
+}
+
+const updateAlbum = (req, res, next) => {
+    const form = new formidable.IncomingForm({ allowEmptyFiles: true });
+    form.parse(req, (err, fields, files) => {
+        if (err) {
+            next(err);
+        }
+
+        Album.findByIdAndUpdate(req.params.id, formidableFormParser(fields), { new: true })
+            .then((album) => {
+                if (album) {
+                    return res.status(200).json({ success: true, data: album, message: "album updated" });
+                }
+
+                return res.status(404).json({ success: true, message: "no album found" });
+            })
+            .catch(next)
+    });
+}
+
+const deleteAlbum = (req, res, next) => { 
+    const form = new formidable.IncomingForm({ allowEmptyFiles: true });
+    form.parse(req, (err, fields, files) => {
+        if (err) {
+            next(err);
+        }
+
+        Album.findByIdAndDelete(req.params.id, formidableFormParser(fields), { new: true })
+            .then((album) => {
+                if (album) {
+                    return res.status(200).json({ success: true, data: album, message: "album deleted" });
+                }
+
+                return res.status(404).json({ success: true, message: "no album found" });
+            })
+            .catch(next)
+    });
+}
 
 module.exports = {
     createAlbum: createAlbum,
+    readAllAlbum: readAllAlbum,
     readAlbum: readAlbum,
     updateAlbum: updateAlbum,
     deleteAlbum: deleteAlbum,

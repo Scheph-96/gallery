@@ -143,17 +143,68 @@ async function writeOnDisk(destionationFolder, files, prefix, objectId) {
 }
 
 /**
- * 
- * @param {*} album 
- * @param {*} files 
- * @returns 
+ * Write files on the structured filesystem
+ * @param {*} album the onto which the files will be save
+ * @param {*} files the uploaded files
+ * @returns Promise
  */
 async function saveAlbumFiles(album, files) {
     return new Promise((resolve, reject) => {
         try {
-            // INSTEAD WVERWRITING FILES WITH THE SAME ADD A NUMBER
-            let allPaths = [], allMetaDatas = [];
-            let fileData = {filepath: "", metadata: {}};
+            // const IMAGE_MIME_TYPES = [
+            //     'image/jpeg',
+            //     'image/png',
+            //     'image/gif',
+            //     'image/webp',
+            //     'image/bmp',
+            //     'image/tiff',
+            //     'image/svg+xml',
+            //     'image/x-icon',
+            //     'image/heif',
+            //     'image/heic',
+            //     'image/avif'
+            // ];
+
+            // const VIDEO_MIME_TYPES = [
+            //     'video/mp4',
+            //     'video/quicktime',       // .mov
+            //     'video/x-msvideo',       // .avi
+            //     'video/x-matroska',      // .mkv
+            //     'video/webm',
+            //     'video/3gpp',
+            //     'video/3gpp2',
+            //     'video/ogg',
+            //     'video/mpeg',
+            //     'video/x-flv',
+            //     'video/x-ms-wmv'
+            // ];
+
+            const MIME_TYPES = [
+                'image/jpeg',
+                'image/png',
+                'image/gif',
+                'image/webp',
+                'image/bmp',
+                'image/tiff',
+                'image/svg+xml',
+                'image/x-icon',
+                'image/heif',
+                'image/heic',
+                'image/avif',
+                'video/mp4',
+                'video/quicktime',       // .mov
+                'video/x-msvideo',       // .avi
+                'video/x-matroska',      // .mkv
+                'video/webm',
+                'video/3gpp',
+                'video/3gpp2',
+                'video/ogg',
+                'video/mpeg',
+                'video/x-flv',
+                'video/x-ms-wmv'
+            ]
+
+            let fileData = { filepath: "", metadata: {} };
             let filesData = []
             let filepathPublic, fileContent;
 
@@ -161,6 +212,12 @@ async function saveAlbumFiles(album, files) {
 
             for (const key of fileKeys) {
                 for (const metadata of files[key]) {
+                    
+                    if (!MIME_TYPES.includes(metadata.mimetype)) {
+                        reject({userFriendly: true, message: "Unsupported file"});
+                        return;
+                    }
+                    
                     dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album);
 
                     if (!fs.existsSync(dir)) {
@@ -176,7 +233,7 @@ async function saveAlbumFiles(album, files) {
                     fileData.filepath = filepathPublic;
                     fileData.metadata = metadata;
                     // allPaths.push();
-                    filesData.push(Object.assign({},fileData));
+                    filesData.push(Object.assign({}, fileData));
                 }
             }
 
@@ -185,6 +242,29 @@ async function saveAlbumFiles(album, files) {
             reject(error);
         }
     });
+}
+
+/**
+ * Generate a public link for a ressource
+ * 
+ * @param {import('express').Request} req
+ * @param {String} fullpath full path in filesystem
+ * @return {string} public link to the ressource
+ */
+function generateLink(req, fullpath) {
+    const publicDir = fullpath.split('public')[1];
+
+    return `${getDomain(req)}${publicDir}`;
+}
+
+/**
+ * Retrieve the current domain
+ * 
+ * @param {import('express').Request} req 
+ * @return {string} Full domain (e.g., http://localhost:3000)
+ */
+function getDomain(req) {
+return `${req.protocol}://${req.get('host')}`;
 }
 
 /**
@@ -201,9 +281,8 @@ function getUniqueFilename(dir, originalFilename) {
 
     while (fs.existsSync(path.join(dir, filename))) {
         filename = `${base}-${counter}${ext}`;
-        console.log("THE FILENAME: ", filename);
-        
-        counter++;        
+
+        counter++;
     }
 
     return filename;
@@ -227,4 +306,5 @@ module.exports = {
     writeOnDisk: writeOnDisk,
     saveAlbumFiles: saveAlbumFiles,
     formatBytes: formatBytes,
+    generateLink: generateLink,
 }

@@ -15,19 +15,22 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 app.use(morgan('dev'));
 
-app.use('/public', express.static(__dirname + '/public'));
+app.use('/albums', express.static(__dirname + '/public/albums'));
 
 app.use(`${api_url}/album`, albumRoute);
 app.use(`${api_url}/file`, fileRoute);
 
 app.use((err, req, res, next) => {
     console.error(err);
+    if (Object.keys(err).includes("userFriendly")) {
+        return res.status(520).json({ success: false, message: err.message });
+    }
     return res.status(520).json({ success: false, message: "Unexpected error. Please try again" });
 });
 
 mongoose.connect(process.env.DB_CONNECTION_STRING)
-    .then(() => { 
-        console.log("DATABASE CONNECTED");        
+    .then(() => {
+        console.log("DATABASE CONNECTED");
     })
     .catch(err => console.error("CONNECTION ERROR: ", err));
 

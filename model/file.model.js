@@ -12,6 +12,13 @@ const fileSchema = new mongoose.Schema({
     album: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Album'
+    },
+    dateCreated: {
+        type: Date,
+        default: Date.now
+    },
+    link: {
+        type: String
     }
 });
 
