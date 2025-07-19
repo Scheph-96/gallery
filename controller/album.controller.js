@@ -1,4 +1,6 @@
 const formidable = require('formidable');
+const fs = require('fs');
+const path = require('path');
 const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes } = require('../tools/util.tool');
 const Album = require('../model/album.model');
 const { Metadata } = require('../model/metadata.model');
@@ -31,6 +33,7 @@ const createAlbum = (req, res, next) => {
         } else {
             saveAlbumFiles(album.label, files)
                 .then(async (filesData) => {
+                    let count = 0
 
                     for (const fileData of filesData) {
                         let metadata = new Metadata({
@@ -46,12 +49,12 @@ const createAlbum = (req, res, next) => {
                             album: album._id
                         });
 
-                        Promise.all([metadata.save(), albumFile.save(), album.save()])
-                            .then((results) => {
-
-                            }).catch(next);
-
+                        await Promise.all([metadata.save(), albumFile.save()]);
+                        count++;
                     }
+
+                    album.numberOfFiles = count;
+                    await album.save();
 
                     return res.status(200).json({ success: true, message: "Album created successfully" });
                 }).catch(next);
@@ -60,7 +63,10 @@ const createAlbum = (req, res, next) => {
 }
 
 const readAllAlbum = (req, res, next) => {
-    Album.find()
+    let sortField = req.query.sortBy || 'label';
+    let sortOrder = req.query.order === 'asc' ? 'asc' : 'desc';
+
+    Album.find().sort({ [sortField]: sortOrder })
         .then((albums) => {
             if (albums?.length) {
                 return res.status(200).json({ success: true, data: albums });
@@ -101,22 +107,30 @@ const updateAlbum = (req, res, next) => {
     });
 }
 
-const deleteAlbum = (req, res, next) => { 
+const deleteAlbum = (req, res, next) => {
     const form = new formidable.IncomingForm({ allowEmptyFiles: true });
     form.parse(req, (err, fields, files) => {
         if (err) {
             next(err);
         }
 
-        Album.findByIdAndDelete(req.params.id, formidableFormParser(fields), { new: true })
-            .then((album) => {
+        Album.findById(req.params.id)
+            .then(async (album) => {
                 if (album) {
+                    const dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album.label);
+                    
+                    if (fs.existsSync(dir)) {
+                        fs.rmSync(dir, { recursive: true, force: true });
+                    }
+
+                    await AlbumFile.deleteMany({album: album._id})
+                    await Album.findByIdAndDelete(album._id);
+
                     return res.status(200).json({ success: true, data: album, message: "album deleted" });
                 }
 
                 return res.status(404).json({ success: true, message: "no album found" });
-            })
-            .catch(next)
+            }).catch(next);
     });
 }
 

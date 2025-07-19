@@ -6,18 +6,10 @@ const metadataSchema = new mongoose.Schema({
         type: String,
         required: true
     },
-    lastModifiedDate: {
-        type: Date,
-        required: true
-    },
     filepath: {
         type: String,
         required: true
     },
-    size: {
-        type: String,
-        required: true
-    }
 })
 
 const Metadata = mongoose.model('Metadata', metadataSchema, 'metadata');
