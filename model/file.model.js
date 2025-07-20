@@ -22,10 +22,10 @@ const fileSchema = new mongoose.Schema({
         type: Date,
         required: true
     },
-        size: {
-            type: Number,
-            required: true
-        },
+    size: {
+        type: Number,
+        required: true
+    },
     link: {
         type: String
     }

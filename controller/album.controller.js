@@ -1,7 +1,7 @@
 const formidable = require('formidable');
 const fs = require('fs');
 const path = require('path');
-const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes } = require('../tools/util.tool');
+const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes, generateLink } = require('../tools/util.tool');
 const Album = require('../model/album.model');
 const { Metadata } = require('../model/metadata.model');
 const AlbumFile = require('../model/file.model');
@@ -12,6 +12,7 @@ const createAlbum = (req, res, next) => {
     });
     form.parse(req, async (err, fields, files) => {
         let album = new Album(formidableFormParser(fields));
+        album.cover = generateLink(req, path.join(path.resolve(__dirname, '..'), '/public/albums/default_cover.jpg'));
 
         let validationError = album.validateSync();
         if (validationError) {
@@ -38,15 +39,16 @@ const createAlbum = (req, res, next) => {
                     for (const fileData of filesData) {
                         let metadata = new Metadata({
                             mimetype: fileData.metadata.mimetype,
-                            lastModifiedDate: fileData.metadata.lastModifiedDate,
                             filepath: fileData.filepath,
-                            size: formatBytes(fileData.metadata.size)
                         });
 
                         let albumFile = new AlbumFile({
                             name: fileData.metadata.originalFilename,
                             metadata: metadata._id,
-                            album: album._id
+                            lastModifiedDate: fileData.metadata.lastModifiedDate,
+                            size: fileData.metadata.size,
+                            album: album._id,
+                            link: generateLink(req, metadata.filepath)
                         });
 
                         await Promise.all([metadata.save(), albumFile.save()]);
