@@ -1,7 +1,7 @@
 const formidable = require('formidable');
 const fs = require('fs');
 const path = require('path');
-const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes, generateLink } = require('../tools/util.tool');
+const { formidableFormParser, mongooseValidationErrorMessage, saveAlbumFiles, formatBytes, generateLink, createAlbumFolder } = require('../tools/util.tool');
 const Album = require('../model/album.model');
 const { Metadata } = require('../model/metadata.model');
 const AlbumFile = require('../model/file.model');
@@ -20,15 +20,20 @@ const createAlbum = (req, res, next) => {
             return res.status(422).json({ success: false, message: errorMessage });
         }
 
+        album.label = album.label.trim();
         let foundAlbum = await Album.findOne({ label: album.label });
         if (foundAlbum) {
             return res.status(409).json({ success: true, message: `An Album with the name '${album.label}' already exist` });
         }
 
+        // if no file is upload with the new created album
         if (Object.keys(files).length === 0) {
             album.save()
                 .then(() => {
-                    return res.status(200).json({ success: true, message: 'Album created successfully' });
+                    createAlbumFolder(album.label)
+                        .then((value) => {
+                            return res.status(200).json({ success: true, message: 'Album created successfully' });
+                        }).catch(next);
                 })
                 .catch(next);
         } else {
@@ -120,12 +125,12 @@ const deleteAlbum = (req, res, next) => {
             .then(async (album) => {
                 if (album) {
                     const dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album.label);
-                    
+
                     if (fs.existsSync(dir)) {
                         fs.rmSync(dir, { recursive: true, force: true });
                     }
 
-                    await AlbumFile.deleteMany({album: album._id})
+                    await AlbumFile.deleteMany({ album: album._id })
                     await Album.findByIdAndDelete(album._id);
 
                     return res.status(200).json({ success: true, data: album, message: "album deleted" });

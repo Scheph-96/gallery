@@ -143,12 +143,33 @@ async function writeOnDisk(destionationFolder, files, prefix, objectId) {
 }
 
 /**
+ * 
+ * @param {String} albumName the name of the album to create
+ * @returns Promise
+ */
+function createAlbumFolder(albumName) {
+    return new Promise((resolve, reject) => {
+        try {
+            albumName = albumName.toLocaleLowerCase();
+            albumName = albumName.replace(" ", "-");
+            let dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + albumName);
+
+            if (!fs.existsSync(dir)) {
+                fs.mkdirSync(dir);
+
+                resolve(true);
+            }
+        } catch (error) { reject(error) }
+    });
+}
+
+/**
  * Write files on the structured filesystem
- * @param {*} album the onto which the files will be save
+ * @param {String} albumName the album into which the files will be save ()
  * @param {*} files the uploaded files
  * @returns Promise
  */
-async function saveAlbumFiles(album, files) {
+async function saveAlbumFiles(albumName, files) {
     return new Promise((resolve, reject) => {
         try {
             // const IMAGE_MIME_TYPES = [
@@ -212,13 +233,16 @@ async function saveAlbumFiles(album, files) {
 
             for (const key of fileKeys) {
                 for (const metadata of files[key]) {
-                    
+
                     if (!MIME_TYPES.includes(metadata.mimetype)) {
-                        reject({userFriendly: true, message: "Unsupported file"});
+                        reject({ userFriendly: true, message: "Unsupported file" });
                         return;
                     }
-                    
-                    dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + album);
+
+                    albumName = albumName.toLocaleLowerCase();
+                    albumName = albumName.replace(" ", "-");
+
+                    dir = path.join(path.resolve(__dirname, '..'), '/public/albums/' + albumName);
 
                     if (!fs.existsSync(dir)) {
                         fs.mkdirSync(dir);
@@ -264,7 +288,7 @@ function generateLink(req, fullpath) {
  * @return {string} Full domain (e.g., http://localhost:3000)
  */
 function getDomain(req) {
-return `${req.protocol}://${req.get('host')}`;
+    return `${req.protocol}://${req.get('host')}`;
 }
 
 /**
@@ -307,4 +331,5 @@ module.exports = {
     saveAlbumFiles: saveAlbumFiles,
     formatBytes: formatBytes,
     generateLink: generateLink,
+    createAlbumFolder: createAlbumFolder,
 }

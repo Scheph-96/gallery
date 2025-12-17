@@ -2,7 +2,6 @@ const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
 
-
 const { swaggerSpec, swaggerUi } = require("./swagger.js");
 
 require('dotenv').config();
@@ -30,6 +29,12 @@ app.use((err, req, res, next) => {
     }
     return res.status(520).json({ success: false, message: "Unexpected error. Please try again" });
 });
+
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
+    swaggerOptions: {
+      tryItOutEnabled: false, // globally disable "Try it out"
+    },
+  }));
 
 mongoose.connect(process.env.DB_CONNECTION_STRING)
     .then(() => {
