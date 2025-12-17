@@ -8,7 +8,7 @@ const {createAlbum, readAllAlbum, readAlbum, updateAlbum, deleteAlbum} = require
  *   post:
  *     summary: Insert album (no interaction)
  *     x-explorer-enabled: false
- *     tags: [Albumss]
+ *     tags: [Albums]
  *     responses:
  *       200:
  *         description: List of albums
