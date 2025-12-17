@@ -2,6 +2,9 @@ const express = require('express');
 const mongoose = require('mongoose');
 const morgan = require('morgan');
 
+
+const { swaggerSpec, swaggerUi } = require("./swagger.js");
+
 require('dotenv').config();
 
 const albumRoute = require('./routes/album.route');
@@ -35,6 +38,6 @@ mongoose.connect(process.env.DB_CONNECTION_STRING)
     .catch(err => console.error("CONNECTION ERROR: ", err));
 
 
-app.listen(port, () => {
-    console.log(`Server running on http://locahost:${port}`);
+app.listen(port, "0.0.0.0", () => {
+  console.log(`The server is running on ${process.env.BASE_URL}`);
 });
